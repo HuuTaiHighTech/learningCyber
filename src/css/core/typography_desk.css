@@ -1,0 +1,191 @@
+:root {
+  font-size: 16px;
+
+  /* font size heading */
+  --desktop-h1: 4rem; /* 64px */
+  --desktop-h2: 3.5rem; /* 56px */
+  --desktop-h3: 3rem; /* 48px */
+  --desktop-h4: 2.5rem; /* 40px */
+  --desktop-h5: 2rem; /* 32px */
+  --desktop-h6: 1.5rem; /* 24px */
+
+  /* font size content */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.875rem; /* 14px */
+  --text-base: 1rem; /* 16px */
+  --text-lg: 1.125rem; /* 18px */
+  --text-xl: 1.25rem; /* 20px */
+  --text-2xl: 1.5rem; /* 24px */
+  --text-3xl: 1.875rem; /* 30px */
+  /* Font Weight */
+  --fw-thin: 100;
+  --fw-extralight: 200;
+  --fw-light: 300;
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-extrabold: 800;
+  --fw-black: 900;
+
+  /* line height */
+  --lh-none: 1; /* 100% */
+  --lh-tight: 1.25; /* 125% */
+  --lh-normal: 1.5; /* 150% */
+  --lh-relaxed: 1.75; /* 175% */
+  --lh-loose: 2; /* 200% */
+  /* letter spacing lại gần*/
+  --ls-h1: -0.03em; /* ≈ -1.92px @ 64px */
+  --ls-h2: -0.025em; /* ≈ -1.40px @ 56px */
+  --ls-h3: -0.02em; /* ≈ -0.96px @ 48px */
+  --ls-h4: -0.015em; /* ≈ -0.60px @ 40px */
+  --ls-h5: -0.01em; /* ≈ -0.32px @ 32px */
+  --ls-h6: 0; /* 0px */
+  /* letter spacing cách xa*/
+  --ls-p: 0.01em;
+  /* Khoảng cách item này đển item khác */
+  /* 1. Biến cơ sở (tương đương $spacer) */
+  --spacer: 1rem; /* Mặc định 16px */
+  /* 2. Định nghĩa các cấp độ khoảng cách (tương đương $spacers map) */
+  --space-0: 0;
+  --space-1: calc(var(--spacer) * 0.25); /* 4px  */
+  --space-2: calc(var(--spacer) * 0.5); /* 8px  */
+  --space-3: var(--spacer); /* 16px */
+  --space-4: calc(var(--spacer) * 1.5); /* 24px */
+  --space-5: calc(var(--spacer) * 3); /* 48px */
+  --space-6: calc(var(--spacer) * 4); /* 64px */
+}
+@media (max-width: 992px) {
+  :root {
+    font-size: 14px;
+    /* font size heading - mobile (1rem = 14px) */
+    --mobile-h1: 2rem;
+    --mobile-h2: 1.75rem;
+    --mobile-h3: 1.75rem;
+    --mobile-h4: 1.5rem;
+    --mobile-h5: 1.25rem;
+    --mobile-h6: 1.125rem;
+    --mobile-p: 1rem;
+  }
+}
+* {
+  font-family: "Jost", sans-serif;
+  color: black;
+}
+/* category */
+.category_desk {
+  font-size: var(--desktop-h5);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-h5);
+}
+/* title */
+.title_desk {
+  font-size: var(--desktop-h6);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-h6);
+}
+
+/* content */
+.content_desk {
+  font-size: var(--text-base);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-p);
+}
+/* kicker */
+.kicker_desk {
+  font-size: var(--text-base);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-p);
+}
+
+.hero-banner h1 {
+  font-size: var(--desktop-h1);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-h1);
+}
+
+section h2,
+.category_desk {
+  font-size: var(--desktop-h5);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-h5);
+}
+
+section h3,
+section h4,
+section h5,
+.reference-footer h4,
+.title_desk {
+  font-size: var(--desktop-h6);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-h6);
+}
+
+section p,
+.reference-footer p,
+.content_desk {
+  font-size: var(--text-base);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-normal);
+  letter-spacing: var(--ls-p);
+}
+
+@media (min-width: 300px) and (max-width: 992px) {
+  .hero-banner h1 {
+    font-size: var(--mobile-h1);
+  }
+
+  section h2 {
+    font-size: var(--desktop-h6);
+    letter-spacing: var(--ls-h6);
+  }
+
+  section h3,
+  section h4,
+  section h5,
+  .reference-footer h4 {
+    font-size: var(--text-base);
+  }
+
+  section p,
+  .reference-footer p {
+    font-size: var(--mobile-p);
+  }
+
+  /* category */
+  .category_desk {
+    font-size: var(--desktop-h6);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--ls-h6);
+  }
+  /* title */
+  .title_desk {
+    font-size: var(--text-base);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--ls-h6);
+  }
+
+  /* content */
+  .content_desk {
+    font-size: var(--text-sm);
+    font-weight: var(--fw-medium);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--ls-p);
+  }
+  /* kicker */
+  .kicker_desk {
+    font-size: var(--text-sm);
+    font-weight: var(--fw-medium);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--ls-p);
+  }
+}

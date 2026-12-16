@@ -1,0 +1,59 @@
+.course-info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 32px 24px;
+  margin: 32px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.course-info-card__image-wrapper {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  align-self: center;
+}
+
+.course-info-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.course-info-card__body {
+  flex: none;
+  padding: 0;
+}
+
+.course-info-card__instructor {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.course-info-card__instructor-name {
+  margin: 0;
+}
+
+.course-info-card .feature-user {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  background-color: #b7ff00;
+}
+
+.course-info-card__metrics {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.course-info-card__metric-value {
+  font-size: 14px;
+}

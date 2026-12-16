@@ -1,0 +1,16 @@
+/* Tổng hợp những file css */
+@import url(./css/core/reset.css);
+@import url(./css/core/typography_desk.css);
+@import url(./css/core/colors.css);
+@import url(./css/effect.css);
+@import url(./css/style.css);
+
+:root {
+  --ui-ink: #172033;
+  --ui-muted: #747d8e;
+  --ui-accent: #5269d9;
+  --ui-accent-hover: #4057c4;
+  --ui-accent-soft: rgba(82, 105, 217, .13);
+  --ui-page-bg: #f3f5f9;
+  --ui-border: #dfe3e9;
+}

@@ -1,0 +1,137 @@
+.profile-page {
+  min-height: 60vh;
+  background: var(--ui-page-bg);
+}
+
+.profile-page .row {
+  --bs-gutter-x: 1rem;
+}
+
+.profile-page .profile-sidebar {
+  position: static;
+  top: 90px;
+}
+
+.profile-summary,
+.profile-content-card,
+.profile-course-card {
+  border-color: var(--ui-border);
+  border-radius: 16px;
+}
+
+.profile-avatar {
+  display: grid;
+  width: 88px;
+  height: 88px;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #34466b, var(--ui-accent));
+  color: #fff;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.profile-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.profile-tabs .nav-link {
+  color: var(--ui-muted);
+}
+
+.profile-tabs .nav-link.active {
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+
+.profile-tabs .badge {
+  vertical-align: middle;
+}
+
+.profile-page .form-label {
+  font-weight: 500;
+}
+
+.profile-page .form-control:disabled {
+  background-color: #f2f4f7;
+  color: #697386;
+}
+
+.profile-page .btn-primary {
+  --bs-btn-bg: var(--ui-accent);
+  --bs-btn-border-color: var(--ui-accent);
+  --bs-btn-hover-bg: var(--ui-accent-hover);
+  --bs-btn-hover-border-color: var(--ui-accent-hover);
+  --bs-btn-active-bg: var(--ui-accent-hover);
+  --bs-btn-active-border-color: var(--ui-accent-hover);
+}
+
+.profile-page .btn-outline-primary {
+  --bs-btn-color: var(--ui-accent);
+  --bs-btn-border-color: var(--ui-accent);
+  --bs-btn-hover-bg: var(--ui-accent);
+  --bs-btn-hover-border-color: var(--ui-accent);
+  --bs-btn-active-bg: var(--ui-accent-hover);
+  --bs-btn-active-border-color: var(--ui-accent-hover);
+}
+
+.profile-page .text-bg-primary {
+  background-color: var(--ui-accent) !important;
+}
+
+.profile-empty-icon {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+  font-size: 1.75rem;
+}
+
+.profile-empty-state p {
+  max-width: 440px;
+}
+
+.profile-course-card {
+  overflow: hidden;
+}
+
+.profile-course-card .card-img-top {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #f2f4f7;
+}
+
+.profile-course-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+@media (min-width: 992px) {
+  .profile-page .row {
+    --bs-gutter-x: 1.5rem;
+  }
+
+  .profile-page .profile-sidebar {
+    position: sticky;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .profile-page .nav-tabs .nav-link {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .profile-page .profile-form-actions .btn {
+    width: 100%;
+  }
+}

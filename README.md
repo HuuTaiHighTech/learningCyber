@@ -1,16 +1,18 @@
-# React + Vite
+# CyberShoes — tài liệu dự án
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Tài liệu tổng hợp các nguồn tham khảo và thông tin liên quan đến dự án CyberShoes.
 
-Currently, two official plugins are available:
+**Bảng tính nguồn:** [Mở tài liệu Google Sheets](https://docs.google.com/spreadsheets/d/1imrbWkS-nWzjgS3q4GVtwGARYRvOaKsJ2TdhgeRQpKc/edit?gid=0#gid=0)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Danh mục tài liệu
 
-## React Compiler
+| STT | Tài liệu | Nền tảng | Liên kết | Mô tả |
+| ---: | --- | --- | --- | --- |
+| 1 | Bản thiết kế | Figma | Chưa có URL | Chưa có mô tả |
+| 2 | Source code | GitHub | Chưa có URL | Chưa có mô tả |
+| 3 | Kế hoạch | Jira | Chưa có URL | Chưa có mô tả |
+| 4 | Video demo | YouTube | Chưa có URL | Chưa có mô tả |
+| 5 | Deploy | Vercel | Chưa có URL | Chưa có mô tả |
+| 6 | Công nghệ và thư viện dùng | Canva | Chưa có URL | Chưa có mô tả |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+> Bảng tính hiện cung cấp tên tài liệu và nền tảng, nhưng chưa có URL đích hoặc mô tả cho từng mục.

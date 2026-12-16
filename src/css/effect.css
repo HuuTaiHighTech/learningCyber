@@ -1,0 +1,58 @@
+.header .nav-links li,
+.submenu li {
+  position: relative;
+  padding: 8px 0;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.header .nav-links li::after,
+.submenu li::after {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  left: 0;
+  height: 2px;
+  background: #7fba00;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 180ms ease;
+}
+
+.header .nav-links li:hover,
+.submenu li:hover {
+  color: #7fba00;
+}
+
+.header .nav-links li:hover::after,
+.submenu li:hover::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header .nav-links li,
+  .header .nav-links li::after,
+  .submenu li,
+  .submenu li::after {
+    transition: none;
+  }
+}
+.course-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #B7FF00 #0FC8A9;
+}
+
+.course-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.course-scrollbar::-webkit-scrollbar-track {
+  background: #0FC8A9;
+  border-radius: 8px;
+}
+
+.course-scrollbar::-webkit-scrollbar-thumb {
+  background: #B7FF00;
+  border-radius: 8px;
+}

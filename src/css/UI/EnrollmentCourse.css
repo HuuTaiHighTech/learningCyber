@@ -1,0 +1,264 @@
+.enrollment-course {
+  --enrollment-ink: #212121;
+  --enrollment-line: #cfcfcf;
+  --enrollment-muted: #6b6b6b;
+  --enrollment-head: #ebebeb;
+  background: #fff;
+  color: var(--enrollment-ink);
+  font-family: Lato, system-ui, -apple-system, "Segoe UI", sans-serif;
+  min-height: 100%;
+}
+
+.enrollment-main {
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 28px 32px 48px;
+}
+
+.enrollment-page-head {
+  margin-bottom: 24px;
+}
+
+.enrollment-page-head h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.enrollment-admin-info {
+  color: var(--enrollment-muted);
+  font-size: 0.9rem;
+  margin: 6px 0 0;
+}
+
+.enrollment-error {
+  background: #fff1f0;
+  border: 1px solid #e6aaa6;
+  border-radius: 4px;
+  color: #842029;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+}
+
+.enrollment-error-retry {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.enrollment-panel {
+  background: #fff;
+  border: 1px solid var(--enrollment-line);
+  border-radius: 4px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.enrollment-panel-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+
+.enrollment-panel label {
+  color: var(--enrollment-muted);
+  display: block;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.enrollment-course-picker {
+  margin-bottom: 24px;
+}
+
+.enrollment-course-search-controls {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.enrollment-search-button {
+  align-self: stretch;
+  height: 42px;
+  padding-left: 20px;
+  padding-right: 20px;
+  white-space: nowrap;
+}
+
+.enrollment-course-select-wrap {
+  margin-top: 16px;
+}
+
+.enrollment-search-empty {
+  color: var(--enrollment-muted);
+  font-size: 0.85rem;
+  margin: 6px 0 0;
+}
+
+.enrollment-tables {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 24px;
+}
+
+.enrollment-table-wrap {
+  overflow-x: auto;
+}
+
+.enrollment-table {
+  border: 1px solid var(--enrollment-line);
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  min-width: 460px;
+  width: 100%;
+}
+
+.enrollment-table th,
+.enrollment-table td {
+  border: 1px solid var(--enrollment-line);
+  padding: 8px 6px;
+  vertical-align: middle;
+}
+
+.enrollment-table th {
+  background: var(--enrollment-head);
+  font-weight: 700;
+}
+
+.enrollment-number {
+  text-align: left;
+  width: 58px;
+}
+
+.enrollment-actions {
+  white-space: nowrap;
+}
+
+.enrollment-empty {
+  color: var(--enrollment-muted);
+  padding: 22px 6px !important;
+  text-align: center;
+}
+
+.enrollment-select {
+  background-color: #fff;
+  border: 1px solid var(--enrollment-line);
+  border-radius: 4px;
+  color: var(--enrollment-ink);
+  font: inherit;
+  min-height: 42px;
+  padding: 8px 12px;
+  width: 100%;
+}
+
+.enrollment-select:focus-visible,
+.enrollment-button:focus-visible {
+  border-color: var(--enrollment-ink);
+  box-shadow: 0 0 0 0.2rem rgba(33, 33, 33, 0.12);
+  outline: 0;
+}
+
+.enrollment-button {
+  border: 1px solid var(--enrollment-ink);
+  border-radius: 3px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 5px 10px;
+}
+
+.enrollment-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.enrollment-button-dark {
+  background: var(--enrollment-ink);
+  color: #fff;
+}
+
+.enrollment-button-dark:hover:not(:disabled) {
+  background: #000;
+}
+
+.enrollment-button-light {
+  background: #fff;
+  color: var(--enrollment-ink);
+}
+
+.enrollment-button-light:hover:not(:disabled) {
+  background: #f0f0f0;
+}
+
+.enrollment-actions .enrollment-button + .enrollment-button {
+  margin-left: 6px;
+}
+
+.enrollment-add-student {
+  display: flex;
+  gap: 12px;
+}
+
+.enrollment-student-search {
+  align-items: end;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 420px) auto;
+  margin-bottom: 16px;
+}
+
+.enrollment-student-search-button {
+  min-height: 42px;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+.enrollment-add-button {
+  flex: none;
+  font-size: 0.95rem;
+  padding: 8px 24px;
+}
+
+.enrollment-toast {
+  background: #212121;
+  border-radius: 4px;
+  bottom: 20px;
+  color: #fff;
+  max-width: min(420px, calc(100vw - 40px));
+  padding: 12px 16px;
+  position: fixed;
+  right: 20px;
+  z-index: 2000;
+}
+
+@media (max-width: 991.98px) {
+  .enrollment-main {
+    padding: 20px 16px 40px;
+  }
+
+  .enrollment-tables {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .enrollment-add-student {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .enrollment-student-search {
+    grid-template-columns: 1fr;
+  }
+
+  .enrollment-student-search-button {
+    min-height: 42px;
+  }
+
+  .enrollment-add-button {
+    min-height: 42px;
+  }
+}
