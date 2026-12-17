@@ -112,12 +112,12 @@ const DetailCourse = () => {
   }
 
   if (isLoading) {
-    return <main className='container py-4' role='status'>Đang tải khóa học...</main>
+    return <main className='py-4' role='status'>Đang tải khóa học...</main>
   }
 
   if (error) {
     return (
-      <main className='container py-4'>
+      <main className='py-4'>
         <p className='alert alert-danger' role='alert'>{error}</p>
       </main>
     )
@@ -131,7 +131,7 @@ const DetailCourse = () => {
 
   return (
     <main>
-      <div className='container'>
+      <div>
         <div className='row'>
           <div className='col-6'>
             <div

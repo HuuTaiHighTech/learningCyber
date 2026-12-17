@@ -48,7 +48,7 @@ const Home = () => {
     return (
         <>
             <Submenu />
-            <div className='container' style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>
                 <section className='hero-banner'>
                     <div className='row' style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '40px 0' }}>
                         <div className='col-lg-6 col-12' style={{ display: 'flex', justifyContent: 'flex-start' }}>

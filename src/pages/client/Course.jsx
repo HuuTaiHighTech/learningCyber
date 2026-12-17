@@ -184,7 +184,7 @@ const Course = () => {
   return (
     <>
       <main className='course-section'>
-        <div className='container'>
+        <div>
           <div className='row layout-course'>
             <div className='col-12'>
               <Breadcrumb items={[

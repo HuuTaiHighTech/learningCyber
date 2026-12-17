@@ -27,7 +27,7 @@ const Contact = () => {
   return (
     <>
       <section className='contact-section'>
-        <div className='container'>
+        <div>
           <div className='row'>
           <div className='col-lg-6 col-12'>
             <div className='info-contact'>

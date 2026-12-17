@@ -231,7 +231,7 @@ const Profile = () => {
   return (
     <>
       <main className='profile-page py-4 py-lg-5'>
-        <div className='container-xl'>
+        <div>
           <div className='row g-3 g-lg-4'>
             {/* Bootstrap grid: sidebar stacks on mobile, then uses 4/8 and 3/9 columns. */}
             <aside className='col-12 col-md-4 col-lg-3'>
