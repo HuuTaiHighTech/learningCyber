@@ -68,6 +68,25 @@ const toApiDate = (value) => {
   return value
 }
 
+const normalizeCourseValues = (values) => ({
+  maKhoaHoc: String(values.maKhoaHoc ?? '').trim(),
+  biDanh: String(values.biDanh ?? '').trim(),
+  tenKhoaHoc: String(values.tenKhoaHoc ?? '').trim(),
+  moTa: String(values.moTa ?? '').trim(),
+  luotXem: Number(values.luotXem) || 0,
+  maNhom: String(values.maNhom ?? '').trim(),
+  ngayTao: formatCourseDate(values.ngayTao),
+  maDanhMucKhoaHoc: String(values.maDanhMucKhoaHoc ?? ''),
+  taiKhoanNguoiTao: String(values.taiKhoanNguoiTao ?? '').trim(),
+})
+
+const hasCourseChanges = (values, initialValues) => {
+  const current = normalizeCourseValues(values)
+  const initial = normalizeCourseValues(initialValues)
+
+  return Object.keys(current).some((key) => current[key] !== initial[key])
+}
+
 const CreateAndUpdate = ({
   course,
   existingCourses,
@@ -78,9 +97,10 @@ const CreateAndUpdate = ({
   onSave,
   onCancel,
 }) => {
-  const [formValues, setFormValues] = useState(
+  const [initialValues] = useState(
     () => createInitialValues(course, getAuthUser(), group),
   )
+  const [formValues, setFormValues] = useState(initialValues)
   const [formImage, setFormImage] = useState(
     () => course?.hinhAnh ?? createPlaceholder('', '#d4d4d4'),
   )
@@ -162,17 +182,41 @@ const CreateAndUpdate = ({
         taiKhoanNguoiTao: formValues.taiKhoanNguoiTao.trim(),
       }
 
+      let action
       if (course) {
         if (imageFile) {
-          await courseApi.updateWithImage(payload, imageFile)
+          action = 'updateWithImage'
+        } else if (hasCourseChanges(payload, initialValues)) {
+          action = 'update'
         } else {
-          await courseApi.update(payload)
+          action = 'unchanged'
         }
       } else if (imageFile) {
-        await courseApi.createWithImage(payload, imageFile)
+        action = 'createWithImage'
       } else {
-        await courseApi.create(payload)
+        action = 'create'
       }
+
+      switch (action) {
+        case 'unchanged':
+          onCancel()
+          return
+        case 'updateWithImage':
+          await courseApi.updateWithImage(payload, imageFile)
+          break
+        case 'update':
+          await courseApi.update(payload)
+          break
+        case 'createWithImage':
+          await courseApi.createWithImage(payload, imageFile)
+          break
+        case 'create':
+          await courseApi.create(payload)
+          break
+        default:
+          throw new Error('Hành động khóa học không hợp lệ.')
+      }
+
       onSave(payload)
     } catch (error) {
       setFormError(getApiErrorMessage(error))

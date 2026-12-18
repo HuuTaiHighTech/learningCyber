@@ -28,7 +28,8 @@ const listALL = async (maNhom, page, signal) => {
     signal,
   })
 
-  const result = response.data?.content ?? response.data
+
+  const result = response.data
   const courses = Array.isArray(result) ? result : result?.items
 
   if (!Array.isArray(courses)) {
