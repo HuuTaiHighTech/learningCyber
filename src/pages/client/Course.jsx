@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Card from '../../components/Card'
 import Breadcrumb from '../../components/Breadcrumb'
@@ -30,19 +30,17 @@ const listALL = async (maNhom, page, signal) => {
 
 
   const result = response.data
-  const courses = Array.isArray(result) ? result : result?.items
+  const courses = result?.items
 
   if (!Array.isArray(courses)) {
     throw new Error('API không trả về danh sách khóa học hợp lệ.')
   }
 
-  const reportedTotalPages = Number(result?.totalPages)
-  const totalCount = Number(result?.totalCount)
-  const totalPages = Number.isInteger(reportedTotalPages) && reportedTotalPages >= 0
-    ? reportedTotalPages
-    : Number.isInteger(totalCount) && totalCount >= 0
-      ? Math.ceil(totalCount / PAGE_SIZE)
-      : Math.ceil(courses.length / PAGE_SIZE)
+  const totalPages = result.totalPages
+
+  if (!Number.isInteger(totalPages) || totalPages < 0) {
+    throw new Error('API không trả về tổng số trang hợp lệ.')
+  }
 
   return { courses, totalPages }
 }
@@ -62,15 +60,43 @@ const listByCategory = async (maDanhMuc, maNhom, signal) => {
     params: { maDanhMuc, MaNhom: maNhom },
     signal,
   })
-
-  const result = response.data?.content ?? response.data
-  const courses = Array.isArray(result) ? result : result?.items
+  const courses = response.data
 
   if (!Array.isArray(courses)) {
     throw new Error('API không trả về danh sách khóa học hợp lệ.')
   }
 
   return courses
+}
+
+const renderCoursesByCategory = (categoryId, courses) => (
+  <div className='row g-4'>
+    {courses
+      .filter(
+        (course) =>
+          course.danhMucKhoaHoc?.maDanhMucKhoahoc === categoryId,
+      )
+      .map((course) => (
+        <article className='col-lg-4 col-md-6 col-12' key={course.maKhoaHoc}>
+          <Card course={course} />
+        </article>
+      ))}
+  </div>
+)
+
+const renderCourseGroups = (categories, courses) => {
+  return categories.map((category) => (
+    <section className='course-group col-12' key={category.id}>
+      <div className='course-group-header'>
+        <h2 className='category_desk'>{category.name}</h2>
+        <button type='button' className='course-view-all kicker_desk'>
+          Xem tất cả
+          <i className='fa-solid fa-arrow-right'></i>
+        </button>
+      </div>
+      {renderCoursesByCategory(category.id, courses)}
+    </section>
+  ))
 }
 
 const Course = () => {
@@ -122,6 +148,17 @@ const Course = () => {
     return () => controller.abort()
   }, [])
 
+  const displayedCategories = useMemo(
+    () =>
+      categories.filter((category) =>
+        courseGroups.some(
+          (course) =>
+            course.danhMucKhoaHoc?.maDanhMucKhoahoc === category.id,
+        ),
+      ),
+    [categories, courseGroups],
+  )
+
   useEffect(() => {
     const controller = new AbortController()
 
@@ -170,16 +207,6 @@ const Course = () => {
   const filters = [
     { id: '', name: 'Tất cả' },
     ...categories,
-  ]
-  const displayedCategories = [
-    ...new Map(
-      courseGroups
-        .filter((course) => course.danhMucKhoaHoc)
-        .map((course) => [
-          course.danhMucKhoaHoc.maDanhMucKhoahoc,
-          course.danhMucKhoaHoc,
-        ]),
-    ).values(),
   ]
 
   return (
@@ -241,30 +268,7 @@ const Course = () => {
                 <p role='alert'>Không thể tải danh sách khóa học: {error}</p>
               ) : courseGroups.length === 0 ? (
                 <p>Chưa có khóa học nào.</p>
-              ) : displayedCategories.map((category) => (
-                <section className='course-group col-12' key={category.maDanhMucKhoahoc}>
-                  <div className='course-group-header'>
-                    <h2 className='category_desk'>{category.tenDanhMucKhoaHoc}</h2>
-                    <button type='button' className='course-view-all kicker_desk'>
-                      Xem tất cả
-                      <i className='fa-solid fa-arrow-right'></i>
-                    </button>
-                  </div>
-                  <div className='row g-4'>
-                    {courseGroups
-                      .filter(
-                        (course) =>
-                          course.danhMucKhoaHoc?.maDanhMucKhoahoc ===
-                          category.maDanhMucKhoahoc,
-                      )
-                      .map((course) => (
-                        <article className='col-lg-4 col-md-6 col-12' key={course.maKhoaHoc}>
-                          <Card course={course} />
-                        </article>
-                      ))}
-                  </div>
-                </section>
-              ))}
+              ) : renderCourseGroups(displayedCategories, courseGroups)}
             </div>
             <div className='col-12'>
               <Pagination
