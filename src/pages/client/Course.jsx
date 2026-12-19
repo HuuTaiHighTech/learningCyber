@@ -209,6 +209,17 @@ const Course = () => {
     ...categories,
   ]
 
+  const handleCategoryChange = (categoryId) => {
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set('page', '1')
+    if (categoryId) {
+      nextParams.set('maDanhMuc', categoryId)
+    } else {
+      nextParams.delete('maDanhMuc')
+    }
+    setSearchParams(nextParams)
+  }
+
   return (
     <>
       <main className='course-section'>
@@ -244,16 +255,7 @@ const Course = () => {
                     type='button'
                     className={`course-filter-button kicker_desk ${selectedCategory === filter.id ? 'active' : ''}`}
                     aria-pressed={selectedCategory === filter.id}
-                    onClick={() => {
-                      const nextParams = new URLSearchParams(searchParams)
-                      nextParams.set('page', '1')
-                      if (filter.id) {
-                        nextParams.set('maDanhMuc', filter.id)
-                      } else {
-                        nextParams.delete('maDanhMuc')
-                      }
-                      setSearchParams(nextParams)
-                    }}
+                    onClick={() => handleCategoryChange(filter.id)}
                   >
                     {filter.name}
                   </button>

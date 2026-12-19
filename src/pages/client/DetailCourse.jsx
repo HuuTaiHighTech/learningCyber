@@ -4,7 +4,7 @@ import { getAuthUser, http } from '../../middleware/interceptors'
 
 const DetailCourse = () => {
   const [searchParams] = useSearchParams()
-  const courseName = searchParams.get('tenKhoaHoc')?.trim()
+  const courseId = searchParams.get('maKhoaHoc')?.trim()
   const [course, setCourse] = useState({})
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
@@ -16,8 +16,11 @@ const DetailCourse = () => {
     const controller = new AbortController()
 
     const loadCourse = async () => {
-      if (!courseName) {
-        setError('Không tìm thấy tên khóa học trong URL.')
+      setIsLoading(true)
+      setError('')
+
+      if (!courseId) {
+        setError('Không tìm thấy mã khóa học trong URL.')
         setIsLoading(false)
         return
       }
@@ -26,20 +29,14 @@ const DetailCourse = () => {
         const response = await http({
           method: 'get',
           url: '/api/QuanLyKhoaHoc/LayDanhSachKhoaHoc',
-          params: { tenKhoaHoc: courseName,
-            MaNhom: getAuthUser()?.maNhom
-           },
+          params: { MaNhom: getAuthUser()?.maNhom },
           signal: controller.signal,
         })
 
-        const result = response.data?.content ?? response.data
-        const courses = Array.isArray(result) ? result : result ? [result] : []
-        const selectedCourse =
-          courses.find(
-            (item) =>
-              item.tenKhoaHoc?.trim().toLowerCase() === courseName.toLowerCase(),
-          ) ??
-          courses[0]
+        const courses = response.data
+        const selectedCourse = courses.find(
+          (item) => String(item.maKhoaHoc ?? '') === courseId,
+        )
 
         if (!selectedCourse) {
           throw new Error('Không tìm thấy khóa học.')
@@ -52,10 +49,10 @@ const DetailCourse = () => {
         const responseData = requestError.response?.data
         setError(
           (typeof responseData === 'string' ? responseData : null) ??
-            responseData?.content ??
-            responseData?.message ??
-            requestError.message ??
-            'Không thể tải thông tin khóa học.',
+          responseData?.content ??
+          responseData?.message ??
+          requestError.message ??
+          'Không thể tải thông tin khóa học.',
         )
       } finally {
         if (!controller.signal.aborted) setIsLoading(false)
@@ -64,7 +61,36 @@ const DetailCourse = () => {
 
     loadCourse()
     return () => controller.abort()
-  }, [courseName])
+  }, [courseId])
+
+  const showRegistrationSuccess = () => {
+    setRegistrationMessage('Đăng ký khóa học thành công.')
+    setRegistrationHasError(false)
+  }
+
+  const showRegistrationFailure = () => {
+    setRegistrationMessage('Không thể kiểm tra hoặc đăng ký khóa học.')
+    setRegistrationHasError(true)
+  }
+
+  const isCourseEnrolled = async (courseId) => {
+    const response = await http({
+      method: 'post',
+      url: '/api/QuanLyNguoiDung/ThongTinNguoiDung',
+      data: {},
+    })
+    const userProfile = response.data?.content ?? response.data
+    const enrolledCourses = userProfile?.chiTietKhoaHocGhiDanh
+
+    if (!Array.isArray(enrolledCourses)) {
+      throw new Error('Không thể kiểm tra danh sách khóa học của bạn.')
+    }
+
+    return enrolledCourses.some(
+      (enrolledCourse) =>
+        String(enrolledCourse.maKhoaHoc ?? '') === String(courseId),
+    )
+  }
 
   const handleRegister = async () => {
     const taiKhoan = getAuthUser()?.taiKhoan
@@ -79,32 +105,24 @@ const DetailCourse = () => {
     setRegistrationMessage('')
 
     try {
-      const response = await http({
-        method: 'post',
-        url: '/api/QuanLyKhoaHoc/DangKyKhoaHoc',
-        data: {
-          maKhoaHoc: course.maKhoaHoc,
-          taiKhoan,
-        },
-      })
-
-      const responseData = response.data
-      setRegistrationMessage(
-        (typeof responseData === 'string' ? responseData : null) ??
-          responseData?.content ??
-          responseData?.message ??
-          'Đăng ký khóa học thành công.',
-      )
-      setRegistrationHasError(false)
-    } catch (requestError) {
-      const responseData = requestError.response?.data
-      setRegistrationMessage(
-        (typeof responseData === 'string' ? responseData : null) ??
-          responseData?.content ??
-          responseData?.message ??
-          requestError.message ??
-          'Không thể đăng ký khóa học.',
-      )
+      if (await isCourseEnrolled(course.maKhoaHoc)) {
+        setRegistrationMessage('Bạn đã có khóa học này rồi.')
+        setRegistrationHasError(true)
+        return
+      } else {
+        await http({
+          method: 'post',
+          url: '/api/QuanLyKhoaHoc/DangKyKhoaHoc',
+          data: {
+            maKhoaHoc: course.maKhoaHoc,
+            taiKhoan,
+          },
+        })
+        setRegistrationMessage('Đăng ký khóa học thành công.')
+        setRegistrationHasError(false)
+      }
+    } catch {
+      setRegistrationMessage('Không thể kiểm tra hoặc đăng ký khóa học.')
       setRegistrationHasError(true)
     } finally {
       setIsRegistering(false)

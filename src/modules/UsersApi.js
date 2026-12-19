@@ -20,6 +20,17 @@ export default class UsersApi {
     return users.map((user) => new Users(user))
   }
 
+  async getAccountInfo(signal) {
+    const response = await http({
+      method: 'post',
+      url: '/api/QuanLyNguoiDung/ThongTinTaiKhoan',
+      data: {},
+      signal,
+    })
+
+    return getResponseContent(response)
+  }
+
   async search(tuKhoa, maNhom = getAuthGroup(), signal) {
     const response = await http({
       method: 'get',

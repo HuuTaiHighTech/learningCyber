@@ -107,13 +107,6 @@
   background: #f2f4f7;
 }
 
-.profile-course-description {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
 @media (min-width: 992px) {
   .profile-page .row {
     --bs-gutter-x: 1.5rem;

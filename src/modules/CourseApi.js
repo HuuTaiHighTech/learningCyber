@@ -120,6 +120,13 @@ export default class CourseApi {
     return http.put('/api/QuanLyKhoaHoc/CapNhatKhoaHoc', payload)
   }
 
+  async cancelEnrollment(maKhoaHoc, taiKhoan) {
+    return http.post('/api/QuanLyKhoaHoc/HuyGhiDanh', {
+      maKhoaHoc,
+      taiKhoan,
+    })
+  }
+
   async updateWithImage(payload, file) {
     return http.post(
       '/api/QuanLyKhoaHoc/CapNhatKhoaHocUpload',

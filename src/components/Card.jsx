@@ -6,7 +6,7 @@ const Card = (props) => {
 
   const renderData = () => (
     <NavLink
-      to={`/course/detail?tenKhoaHoc=${encodeURIComponent(course.tenKhoaHoc)}`}
+      to={`/course/detail?maKhoaHoc=${encodeURIComponent(course.maKhoaHoc)}`}
       className='card course-info-card'
       aria-label={`Xem chi tiết khóa học ${course.tenKhoaHoc}`}
     >

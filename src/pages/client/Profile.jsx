@@ -1,232 +1,230 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { clearAuthToken } from '../../middleware/interceptors'
+import CourseApi from '../../modules/CourseApi'
+import UsersApi from '../../modules/UsersApi'
 import { Validate } from '../../modules/validate'
-import {
-  clearAuthToken,
-  getAuthUser,
-  http,
-  saveAuthUser,
-} from '../../middleware/interceptors'
-import './Profile.css'
+import { getApiErrorMessage } from '../../util/courseManagementUtils'
+import '../../css/UI/Profile.css'
 
+const courseApi = new CourseApi()
+const usersApi = new UsersApi()
 const validate = new Validate()
 
-const getCourseDetails = (course, index) => ({
-  id: course.maKhoaHoc || course.id || `course-${index}`,
-  title: course.tenKhoaHoc || course.title || 'Khóa học',
-  description:
-    course.moTa || course.description || 'Chưa có mô tả cho khóa học này.',
-  image: course.hinhAnh || course.image || '/img/DA.png',
-  rating: Number(course.danhGia) || 1,
-})
-
-const EMPTY_PROFILE = {
-  chiTietKhoaHocGhiDanh: [],
-  taiKhoan: '',
-  hoTen: '',
-  soDT: '',
-  maLoaiNguoiDung: '',
-  maNhom: '',
-  email: '',
-}
+const renderCourses = (courses, onCancelEnrollment, cancelingCourseId) => (
+  courses.length === 0
+    ? <p className='text-secondary'>Bạn chưa ghi danh khóa học nào.</p>
+    : (
+      <div className='row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4'>
+        {courses.map((course) => (
+          <div className='col' key={course.maKhoaHoc}>
+            <article className='card profile-course-card h-100'>
+              <img
+                className='card-img-top'
+                src={course.hinhAnh}
+                alt={course.tenKhoaHoc}
+                loading='lazy'
+              />
+              <div className='card-body d-flex flex-column'>
+                <h3 className='h6 card-title'>{course.tenKhoaHoc}</h3>
+                <button
+                  className='btn btn-outline-danger btn-sm mt-auto align-self-start'
+                  type='button'
+                  disabled={cancelingCourseId === course.maKhoaHoc}
+                  onClick={() => onCancelEnrollment(course.maKhoaHoc)}
+                >
+                  {cancelingCourseId === course.maKhoaHoc ? 'Đang hủy...' : 'Hủy ghi danh'}
+                </button>
+              </div>
+            </article>
+          </div>
+        ))}
+      </div>
+    )
+)
 
 const Profile = () => {
   const navigate = useNavigate()
-  const [profile, setProfile] = useState(() => ({
-    ...EMPTY_PROFILE,
-    ...(getAuthUser() ?? {}),
-  }))
-  const [formValues, setFormValues] = useState(profile)
-  const [courses, setCourses] = useState(
-    () => Array.isArray(profile.chiTietKhoaHocGhiDanh)
-      ? profile.chiTietKhoaHocGhiDanh
-      : [],
-  )
-  const [search, setSearch] = useState('')
-  const [errors, setErrors] = useState({})
-  const [status, setStatus] = useState('')
-  const [statusIsError, setStatusIsError] = useState(false)
-  const [unenrollingCourseId, setUnenrollingCourseId] = useState('')
-  const [passwordEnabled, setPasswordEnabled] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
-  const [password, setPassword] = useState('')
+  const [profile, setProfile] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [updateMessage, setUpdateMessage] = useState(null)
+  const [isUpdating, setIsUpdating] = useState(false)
+  const [validationErrors, setValidationErrors] = useState({})
+  const [cancelingCourseId, setCancelingCourseId] = useState(null)
+  const [courseActionMessage, setCourseActionMessage] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
 
-    http({
-      method: 'post',
-      url: '/api/QuanLyNguoiDung/ThongTinNguoiDung',
-      data: {},
-      signal: controller.signal,
-    })
-      .then((response) => {
-        const userProfile = response.data?.content ?? response.data
-        if (!userProfile || typeof userProfile !== 'object' || Array.isArray(userProfile)) {
-          throw new Error('API không trả về thông tin người dùng hợp lệ.')
+    const loadProfile = async () => {
+      try {
+        const accountInfo = await usersApi.getAccountInfo(controller.signal)
+        if (!accountInfo || typeof accountInfo !== 'object' || Array.isArray(accountInfo)) {
+          throw new Error('API không trả về thông tin tài khoản hợp lệ.')
         }
 
-        const nextProfile = {
-          ...EMPTY_PROFILE,
-          ...userProfile,
-          chiTietKhoaHocGhiDanh: Array.isArray(userProfile.chiTietKhoaHocGhiDanh)
-            ? userProfile.chiTietKhoaHocGhiDanh
+        console.log('Thông tin hồ sơ tải thành công:', accountInfo)
+        const enrolledCourses = accountInfo.chiTietKhoaHocGhiDanh ?? accountInfo.thongTinKhoaHoc
+        setProfile({
+          ...accountInfo,
+          chiTietKhoaHocGhiDanh: Array.isArray(enrolledCourses)
+            ? enrolledCourses
             : [],
+        })
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error('Tải thông tin hồ sơ thất bại:', error)
+          setLoadError(getApiErrorMessage(error))
         }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false)
+        }
+      }
+    }
 
-        saveAuthUser(nextProfile)
-        setProfile(nextProfile)
-        setFormValues(nextProfile)
-        setCourses(nextProfile.chiTietKhoaHocGhiDanh)
-      })
-      .catch((error) => {
-        if (controller.signal.aborted) return
-
-        const responseData = error.response?.data
-        setStatus(
-          (typeof responseData === 'string' ? responseData : null) ??
-            responseData?.content ??
-            responseData?.message ??
-            error.message ??
-            'Không thể tải thông tin người dùng.',
-        )
-        setStatusIsError(true)
-      })
-
+    loadProfile()
     return () => controller.abort()
   }, [])
 
-  const visibleCourses = useMemo(
-    () => {
-      const query = search.trim().toLowerCase()
-      return courses
-        .map((course, index) => getCourseDetails(course, index))
-        .filter((course) =>
-          `${course.title} ${course.description}`.toLowerCase().includes(query),
-        )
-    },
-    [courses, search],
-  )
-
-  const updateField = (event) => {
-    const { name, value } = event.target
-    setFormValues((current) => ({ ...current, [name]: value }))
-    setErrors((current) => ({ ...current, [name]: '' }))
-    setStatus('')
-  }
-
-  const handleCancel = () => {
-    setFormValues(profile)
-    setErrors({})
-    setPassword('')
-    setPasswordEnabled(false)
-    setShowPassword(false)
-    setStatus('')
-  }
-
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    const nextErrors = validate.profile({ ...formValues, matKhau: password })
-    setErrors(nextErrors)
-
-    if (Object.keys(nextErrors).length > 0) {
-      setStatus('Vui lòng kiểm tra lại thông tin đã nhập.')
-      setStatusIsError(true)
-      return
-    }
+  const saveProfileUpdates = async (form) => {
+    setUpdateMessage(null)
+    setIsUpdating(true)
 
     try {
-      const updatedProfile = { ...profile, ...formValues }
-      saveAuthUser(updatedProfile)
-      setProfile(updatedProfile)
-      setFormValues(updatedProfile)
-      setStatus(
-        password
-          ? 'Thông tin đã được lưu trên trình duyệt. Mật khẩu chưa đổi vì chưa kết nối API.'
-          : 'Thông tin đã được lưu trên trình duyệt.',
-      )
-      setStatusIsError(false)
-      setPassword('')
-      setPasswordEnabled(false)
-      setShowPassword(false)
-    } catch (error) {
-      setStatus(error.message)
-      setStatusIsError(true)
-    }
-  }
+      const inputs = form.querySelectorAll('.profile-edit-input')
+      const updatedFields = {}
 
-  const handleUnenroll = async (courseId) => {
-    if (!profile.taiKhoan) {
-      setStatus('Không tìm thấy tài khoản người dùng.')
-      setStatusIsError(true)
-      return
-    }
-
-    setUnenrollingCourseId(String(courseId))
-    setStatus('')
-    try {
-      await http({
-        method: 'post',
-        url: '/api/QuanLyKhoaHoc/HuyGhiDanh',
-        data: {
-          maKhoaHoc: courseId,
-          taiKhoan: profile.taiKhoan,
-        },
-      })
-
-      const nextCourses = courses.filter(
-        (course, index) =>
-          String(getCourseDetails(course, index).id) !== String(courseId),
-      )
-      const updatedProfile = {
-        ...profile,
-        ...formValues,
-        chiTietKhoaHocGhiDanh: nextCourses,
+      for (let index = 0; index < inputs.length; index += 1) {
+        const input = inputs[index]
+        updatedFields[input.name] = input.value.trim()
       }
-      saveAuthUser(updatedProfile)
-      setProfile(updatedProfile)
-      setCourses(nextCourses)
-      setStatus('Đã hủy ghi danh khóa học.')
-      setStatusIsError(false)
+
+      const errors = validate.profile(updatedFields)
+      setValidationErrors(errors)
+
+      if (Object.keys(errors).length > 0) {
+        setUpdateMessage({
+          type: 'danger',
+          text: 'Vui lòng kiểm tra lại thông tin đã nhập.',
+        })
+        return
+      }
+
+      const payload = {
+        taiKhoan: profile.taiKhoan,
+        hoTen: updatedFields.hoTen,
+        email: updatedFields.email,
+        soDT: updatedFields.soDT,
+        maLoaiNguoiDung: profile.maLoaiNguoiDung,
+        maNhom: profile.maNhom,
+      }
+
+      await usersApi.update(payload)
+      setProfile((currentProfile) => ({
+        ...currentProfile,
+        ...updatedFields,
+      }))
+      setUpdateMessage({
+        type: 'success',
+        text: 'Cập nhật thông tin thành công.',
+      })
+      console.log('Cập nhật thông tin thành công:', payload)
     } catch (error) {
-      setStatus(error.message)
-      setStatusIsError(true)
+      console.error('Cập nhật thông tin thất bại:', error)
+      setUpdateMessage({
+        type: 'danger',
+        text: getApiErrorMessage(error),
+      })
     } finally {
-      setUnenrollingCourseId('')
+      setIsUpdating(false)
     }
   }
 
-  const handleRateCourse = (courseId, rating) => {
-    const nextCourses = courses.map((course, index) =>
-      String(getCourseDetails(course, index).id) === String(courseId)
-        ? { ...course, danhGia: Number(rating) }
-        : course,
+  const handleProfileUpdate = async (event) => {
+    event.preventDefault()
+    await saveProfileUpdates(event.currentTarget)
+  }
+
+  const handleCancelEnrollment = async (maKhoaHoc) => {
+    const courseToCancel = profile.chiTietKhoaHocGhiDanh.find(
+      (course) => course.maKhoaHoc === maKhoaHoc,
     )
 
+    if (!courseToCancel) {
+      setCourseActionMessage({
+        type: 'danger',
+        text: 'Không tìm thấy khóa học cần hủy ghi danh.',
+      })
+      return
+    }
+
+    if (!window.confirm(`Bạn có chắc muốn hủy ghi danh khóa học "${courseToCancel.tenKhoaHoc}"?`)) {
+      return
+    }
+
+    setCancelingCourseId(maKhoaHoc)
+    setCourseActionMessage(null)
+
     try {
-      const updatedProfile = {
-        ...profile,
-        ...formValues,
-        chiTietKhoaHocGhiDanh: nextCourses,
-      }
-      saveAuthUser(updatedProfile)
-      setProfile(updatedProfile)
-      setCourses(nextCourses)
-      setStatus('Đã cập nhật đánh giá khóa học.')
-      setStatusIsError(false)
+      await courseApi.cancelEnrollment(courseToCancel.maKhoaHoc, profile.taiKhoan)
+      setProfile((currentProfile) => ({
+        ...currentProfile,
+        chiTietKhoaHocGhiDanh: currentProfile.chiTietKhoaHocGhiDanh.filter(
+          (course) => course.maKhoaHoc !== maKhoaHoc,
+        ),
+      }))
+      setCourseActionMessage({
+        type: 'success',
+        text: 'Hủy ghi danh thành công.',
+      })
     } catch (error) {
-      setStatus(error.message)
-      setStatusIsError(true)
+      console.error('Hủy ghi danh thất bại:', error)
+      setCourseActionMessage({
+        type: 'danger',
+        text: getApiErrorMessage(error),
+      })
+    } finally {
+      setCancelingCourseId(null)
     }
   }
 
-  const initials = profile.hoTen
-    .trim()
-    .split(/\s+/)
-    .slice(-2)
-    .map((part) => part.charAt(0))
-    .join('')
-    .toUpperCase() || 'HV'
+  if (isLoading) {
+    return (
+      <main className='profile-page py-4 py-lg-5'>
+        <p className='text-center' role='status'>Đang tải thông tin cá nhân...</p>
+      </main>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <main className='profile-page py-4 py-lg-5'>
+        <p className='alert alert-danger' role='alert'>{loadError}</p>
+      </main>
+    )
+  }
+
+  if (!profile) {
+    return (
+      <main className='profile-page py-4 py-lg-5'>
+        <p className='alert alert-danger' role='alert'>
+          Không tìm thấy thông tin tài khoản.
+        </p>
+      </main>
+    )
+  }
+
+  const {
+    chiTietKhoaHocGhiDanh,
+    taiKhoan,
+    hoTen,
+    soDT,
+    maLoaiNguoiDung,
+    maNhom,
+    email,
+  } = profile
 
   return (
     <>
@@ -239,19 +237,19 @@ const Profile = () => {
                 <section className='card profile-summary text-center h-100'>
                   <div className='card-body p-4'>
                     <div className='profile-avatar mx-auto mb-3' aria-hidden='true'>
-                      {initials}
+                      {hoTen.charAt(0).toUpperCase()}
                     </div>
-                    <h1 className='h5 mb-1'>{profile.hoTen || 'Học viên'}</h1>
-                    <p className='text-secondary mb-3'>@{profile.taiKhoan}</p>
+                    <h1 className='h5 mb-1'>{hoTen}</h1>
+                    <p className='text-secondary mb-3'>{taiKhoan}</p>
                     <div className='d-flex justify-content-center flex-wrap gap-2 mb-4'>
                       <span className='badge rounded-pill text-bg-primary'>
-                        Học viên ({profile.maLoaiNguoiDung})
+                        Học viên ({maLoaiNguoiDung})
                       </span>
                       <span className='badge rounded-pill text-bg-light border text-dark'>
-                        Nhóm {profile.maNhom}
+                        Nhóm {maNhom}
                       </span>
                     </div>
-                    {profile.maLoaiNguoiDung === 'GV' && (
+                    {maLoaiNguoiDung === 'GV' && (
                       <button
                         type='button'
                         className='btn btn-dark w-100 mb-2'
@@ -311,7 +309,7 @@ const Profile = () => {
                       >
                         Khóa học của tôi
                         <span className='badge rounded-pill text-bg-light ms-2'>
-                          {courses.length}
+                          {chiTietKhoaHocGhiDanh.length}
                         </span>
                       </button>
                     </li>
@@ -325,7 +323,7 @@ const Profile = () => {
                       aria-labelledby='details-tab'
                       tabIndex='0'
                     >
-                      <form noValidate onSubmit={handleSubmit}>
+                      <form onSubmit={handleProfileUpdate} noValidate>
                         {/* Nested Bootstrap grid: fields use 12/6 columns as the viewport grows. */}
                         <div className='row g-3'>
                           <div className='col-12 col-md-6'>
@@ -334,7 +332,7 @@ const Profile = () => {
                               className='form-control'
                               id='profile-account'
                               name='taiKhoan'
-                              value={formValues.taiKhoan}
+                              value={taiKhoan}
                               disabled
                               autoComplete='username'
                             />
@@ -342,97 +340,64 @@ const Profile = () => {
                           <div className='col-12 col-md-6'>
                             <label className='form-label' htmlFor='profile-name'>Họ và tên</label>
                             <input
-                              className={`form-control${errors.hoTen ? ' is-invalid' : ''}`}
+                              className={`form-control profile-edit-input${validationErrors.hoTen ? ' is-invalid' : ''}`}
                               id='profile-name'
                               name='hoTen'
-                              value={formValues.hoTen}
-                              onChange={updateField}
+                              defaultValue={hoTen}
                               autoComplete='name'
-                              aria-invalid={Boolean(errors.hoTen)}
-                              aria-describedby={errors.hoTen ? 'profile-name-error' : undefined}
+                              aria-invalid={Boolean(validationErrors.hoTen)}
+                              aria-describedby={validationErrors.hoTen ? 'profile-name-error' : undefined}
                             />
-                            {errors.hoTen && <div className='invalid-feedback' id='profile-name-error'>{errors.hoTen}</div>}
+                            {validationErrors.hoTen && (
+                              <div className='invalid-feedback' id='profile-name-error'>
+                                {validationErrors.hoTen}
+                              </div>
+                            )}
                           </div>
                           <div className='col-12 col-md-6'>
                             <label className='form-label' htmlFor='profile-email'>Email</label>
                             <input
-                              className={`form-control${errors.email ? ' is-invalid' : ''}`}
+                              className={`form-control profile-edit-input${validationErrors.email ? ' is-invalid' : ''}`}
                               id='profile-email'
                               name='email'
                               type='email'
-                              value={formValues.email}
-                              onChange={updateField}
+                              defaultValue={email}
                               autoComplete='email'
-                              aria-invalid={Boolean(errors.email)}
-                              aria-describedby={errors.email ? 'profile-email-error' : undefined}
+                              aria-invalid={Boolean(validationErrors.email)}
+                              aria-describedby={validationErrors.email ? 'profile-email-error' : undefined}
                             />
-                            {errors.email && <div className='invalid-feedback' id='profile-email-error'>{errors.email}</div>}
+                            {validationErrors.email && (
+                              <div className='invalid-feedback' id='profile-email-error'>
+                                {validationErrors.email}
+                              </div>
+                            )}
                           </div>
                           <div className='col-12 col-md-6'>
                             <label className='form-label' htmlFor='profile-phone'>Số điện thoại</label>
                             <input
-                              className={`form-control${errors.soDT ? ' is-invalid' : ''}`}
+                              className={`form-control profile-edit-input${validationErrors.soDT ? ' is-invalid' : ''}`}
                               id='profile-phone'
                               name='soDT'
                               type='tel'
-                              value={formValues.soDT}
-                              onChange={updateField}
+                              defaultValue={soDT}
                               autoComplete='tel'
                               inputMode='numeric'
-                              aria-invalid={Boolean(errors.soDT)}
-                              aria-describedby={errors.soDT ? 'profile-phone-error' : undefined}
+                              aria-invalid={Boolean(validationErrors.soDT)}
+                              aria-describedby={validationErrors.soDT ? 'profile-phone-error' : undefined}
                             />
-                            {errors.soDT && <div className='invalid-feedback' id='profile-phone-error'>{errors.soDT}</div>}
-                          </div>
-                          <div className='col-12 col-md-6'>
-                            <label className='form-label' htmlFor='profile-password'>Mật khẩu</label>
-                            <div className='input-group'>
-                              <input
-                                className={`form-control${errors.matKhau ? ' is-invalid' : ''}`}
-                                id='profile-password'
-                                type={showPassword ? 'text' : 'password'}
-                                value={password}
-                                onChange={(event) => {
-                                  setPassword(event.target.value)
-                                  setErrors((current) => ({ ...current, matKhau: '' }))
-                                }}
-                                placeholder={passwordEnabled ? 'Nhập mật khẩu mới' : 'Không hiển thị mật khẩu'}
-                                autoComplete='new-password'
-                                disabled={!passwordEnabled}
-                                aria-label='Mật khẩu mới'
-                                aria-invalid={Boolean(errors.matKhau)}
-                                aria-describedby={errors.matKhau ? 'profile-password-error' : undefined}
-                              />
-                              <button
-                                className='btn btn-outline-secondary'
-                                type='button'
-                                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                                title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                                disabled={!passwordEnabled}
-                                onClick={() => setShowPassword((current) => !current)}
-                              >
-                                <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`} aria-hidden='true'></i>
-                              </button>
-                              <button
-                                className='btn btn-outline-primary'
-                                type='button'
-                                onClick={() => {
-                                  setPasswordEnabled((current) => !current)
-                                  setPassword('')
-                                  setErrors((current) => ({ ...current, matKhau: '' }))
-                                }}
-                              >
-                                {passwordEnabled ? 'Hủy đổi' : 'Đổi'}
-                              </button>
-                            </div>
-                            {errors.matKhau && <div className='invalid-feedback d-block' id='profile-password-error'>{errors.matKhau}</div>}
+                            {validationErrors.soDT && (
+                              <div className='invalid-feedback' id='profile-phone-error'>
+                                {validationErrors.soDT}
+                              </div>
+                            )}
                           </div>
                           <div className='col-6 col-md-3'>
                             <label className='form-label' htmlFor='profile-group'>Mã nhóm</label>
                             <input
                               className='form-control'
                               id='profile-group'
-                              value={formValues.maNhom}
+                              name='maNhom'
+                              value={maNhom}
                               disabled
                             />
                           </div>
@@ -441,20 +406,22 @@ const Profile = () => {
                             <input
                               className='form-control'
                               id='profile-user-type'
-                              value={formValues.maLoaiNguoiDung}
+                              name='maLoaiNguoiDung'
+                              value={maLoaiNguoiDung}
                               disabled
                             />
                           </div>
-                          <div className='profile-form-actions col-12 d-flex flex-column flex-md-row justify-content-end gap-2'>
-                            <button className='btn btn-light border' type='button' onClick={handleCancel}>
-                              Hủy
-                            </button>
-                            <button className='btn btn-primary' type='submit'>
-                              <i className='fa-solid fa-floppy-disk me-2' aria-hidden='true'></i>
-                              Cập nhật
-                            </button>
-                          </div>
                         </div>
+                        <div className='profile-form-actions d-flex justify-content-end mt-4'>
+                          <button className='btn btn-primary' type='submit' disabled={isUpdating}>
+                            {isUpdating ? 'Đang cập nhật...' : 'Cập nhật thông tin'}
+                          </button>
+                        </div>
+                        {updateMessage && (
+                          <div className={`alert alert-${updateMessage.type} mt-3 mb-0`} role='status'>
+                            {updateMessage.text}
+                          </div>
+                        )}
                       </form>
                     </div>
 
@@ -465,105 +432,21 @@ const Profile = () => {
                       aria-labelledby='courses-tab'
                       tabIndex='0'
                     >
-                      <div className='row g-3 mb-4'>
-                        <div className='col-12 col-md-6 col-lg-4'>
-                          <label className='visually-hidden' htmlFor='course-search'>Tìm kiếm khóa học</label>
-                          <div className='input-group'>
-                            <span className='input-group-text' aria-hidden='true'>
-                              <i className='fa-solid fa-magnifying-glass'></i>
-                            </span>
-                            <input
-                              className='form-control'
-                              id='course-search'
-                              type='search'
-                              placeholder='Tìm khóa học...'
-                              value={search}
-                              onChange={(event) => setSearch(event.target.value)}
-                              aria-label='Tìm kiếm khóa học'
-                            />
-                          </div>
+                      {courseActionMessage && (
+                        <div
+                          className={`alert alert-${courseActionMessage.type}`}
+                          role='status'
+                        >
+                          {courseActionMessage.text}
                         </div>
-                      </div>
-
-                      {courses.length === 0 ? (
-                        <div className='profile-empty-state d-flex flex-column align-items-center text-center py-5 px-3'>
-                          <div className='profile-empty-icon mb-3' aria-hidden='true'>
-                            <i className='fa-solid fa-book-open'></i>
-                          </div>
-                          <h3 className='h5'>Bạn chưa ghi danh khóa học nào</h3>
-                          <p className='text-secondary mb-4'>Khám phá các khóa học để bắt đầu hành trình học tập của bạn.</p>
-                          <button
-                            className='btn btn-primary'
-                            type='button'
-                            onClick={() => navigate('/course')}
-                          >
-                            Khám phá khóa học
-                          </button>
-                        </div>
-                      ) : visibleCourses.length === 0 ? (
-                        <p className='text-secondary py-4' role='status'>Không tìm thấy khóa học phù hợp.</p>
-                      ) : (
-                        /* Bootstrap grid: course cards expand from one to two and three columns. */
-                        <div className='row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4'>
-                          {visibleCourses.map((details) => {
-                            return (
-                              <div className='col' key={details.id}>
-                                <article className='card profile-course-card h-100'>
-                                  <img
-                                    className='card-img-top'
-                                    src={details.image}
-                                    alt=''
-                                    loading='lazy'
-                                  />
-                                  <div className='card-body d-flex flex-column'>
-                                    <h3 className='h6 card-title'>{details.title}</h3>
-                                    <p className='card-text text-secondary profile-course-description'>
-                                      {details.description}
-                                    </p>
-                                    <label
-                                      className='form-label mt-2'
-                                      htmlFor={`course-rating-${details.id}`}
-                                    >
-                                      Đánh giá
-                                    </label>
-                                    <select
-                                      className='form-select mb-3'
-                                      id={`course-rating-${details.id}`}
-                                      value={details.rating}
-                                      onChange={(event) =>
-                                        handleRateCourse(details.id, event.target.value)
-                                      }
-                                    >
-                                      {[1, 2, 3, 4, 5].map((rating) => (
-                                        <option key={rating} value={rating}>
-                                          {'★'.repeat(rating)} {rating} sao
-                                        </option>
-                                      ))}
-                                    </select>
-                                    <button
-                                      className='btn btn-outline-danger btn-sm mt-auto align-self-start'
-                                      type='button'
-                                      onClick={() => handleUnenroll(details.id)}
-                                      disabled={unenrollingCourseId === String(details.id)}
-                                    >
-                                      {unenrollingCourseId === String(details.id)
-                                        ? 'Đang hủy...'
-                                        : 'Hủy ghi danh'}
-                                    </button>
-                                  </div>
-                                </article>
-                              </div>
-                            )
-                          })}
-                        </div>
+                      )}
+                      {renderCourses(
+                        chiTietKhoaHocGhiDanh,
+                        handleCancelEnrollment,
+                        cancelingCourseId,
                       )}
                     </div>
                   </div>
-                  {status && (
-                    <div className={`alert ${statusIsError ? 'alert-danger' : 'alert-success'} mt-4 mb-0`} role='status' aria-live='polite'>
-                      {status}
-                    </div>
-                  )}
                 </div>
               </div>
             </section>
