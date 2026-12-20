@@ -1,17 +1,70 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { clearAuthToken } from '../../middleware/interceptors'
+import { clearAuthToken, getAuthToken } from '../../middleware/interceptors'
 import CourseApi from '../../modules/CourseApi'
 import UsersApi from '../../modules/UsersApi'
 import { Validate } from '../../modules/validate'
 import { getApiErrorMessage } from '../../util/courseManagementUtils'
 import '../../css/UI/Profile.css'
 
+const getProfilePermissions = (isLoggedIn, role) => {
+  switch (isLoggedIn) {
+    case false:
+      return {
+        roleLabel: 'Khách',
+        canUpdateProfile: false,
+        canManageCourses: false,
+        canViewCourses: false,
+        canCancelEnrollment: false,
+        canLogout: false,
+      }
+    case true:
+      switch (role) {
+        case 'GV':
+          return {
+            roleLabel: 'Giáo viên',
+            canUpdateProfile: true,
+            canManageCourses: true,
+            canViewCourses: true,
+            canCancelEnrollment: false,
+            canLogout: true,
+          }
+        case 'HV':
+          return {
+            roleLabel: 'Học viên',
+            canUpdateProfile: true,
+            canManageCourses: false,
+            canViewCourses: true,
+            canCancelEnrollment: true,
+            canLogout: true,
+          }
+        default:
+          return {
+            roleLabel: 'Không xác định',
+            canUpdateProfile: false,
+            canManageCourses: false,
+            canViewCourses: false,
+            canCancelEnrollment: false,
+            canLogout: true,
+          }
+      }
+    default:
+      return {
+        roleLabel: 'Khách',
+        canUpdateProfile: false,
+        canManageCourses: false,
+        canViewCourses: false,
+        canCancelEnrollment: false,
+        canLogout: false,
+      }
+  }
+}
+
 const courseApi = new CourseApi()
 const usersApi = new UsersApi()
 const validate = new Validate()
 
-const renderCourses = (courses, onCancelEnrollment, cancelingCourseId) => (
+const renderCourses = (courses, onCancelEnrollment, cancelingCourseId, canCancelEnrollment) => (
   courses.length === 0
     ? <p className='text-secondary'>Bạn chưa ghi danh khóa học nào.</p>
     : (
@@ -27,14 +80,16 @@ const renderCourses = (courses, onCancelEnrollment, cancelingCourseId) => (
               />
               <div className='card-body d-flex flex-column'>
                 <h3 className='h6 card-title'>{course.tenKhoaHoc}</h3>
-                <button
-                  className='btn btn-outline-danger btn-sm mt-auto align-self-start'
-                  type='button'
-                  disabled={cancelingCourseId === course.maKhoaHoc}
-                  onClick={() => onCancelEnrollment(course.maKhoaHoc)}
-                >
-                  {cancelingCourseId === course.maKhoaHoc ? 'Đang hủy...' : 'Hủy ghi danh'}
-                </button>
+                {canCancelEnrollment && (
+                  <button
+                    className='btn btn-outline-danger btn-sm mt-auto align-self-start'
+                    type='button'
+                    disabled={cancelingCourseId === course.maKhoaHoc}
+                    onClick={() => onCancelEnrollment(course.maKhoaHoc)}
+                  >
+                    {cancelingCourseId === course.maKhoaHoc ? 'Đang hủy...' : 'Hủy ghi danh'}
+                  </button>
+                )}
               </div>
             </article>
           </div>
@@ -53,6 +108,10 @@ const Profile = () => {
   const [validationErrors, setValidationErrors] = useState({})
   const [cancelingCourseId, setCancelingCourseId] = useState(null)
   const [courseActionMessage, setCourseActionMessage] = useState(null)
+  const permissions = getProfilePermissions(
+    Boolean(getAuthToken()?.trim()),
+    profile?.maLoaiNguoiDung,
+  )
 
   useEffect(() => {
     const controller = new AbortController()
@@ -89,6 +148,11 @@ const Profile = () => {
   }, [])
 
   const saveProfileUpdates = async (form) => {
+    if (!permissions.canUpdateProfile) {
+      setUpdateMessage({ type: 'danger', text: 'Bạn không có quyền cập nhật hồ sơ.' })
+      return
+    }
+
     setUpdateMessage(null)
     setIsUpdating(true)
 
@@ -148,6 +212,11 @@ const Profile = () => {
   }
 
   const handleCancelEnrollment = async (maKhoaHoc) => {
+    if (!permissions.canCancelEnrollment) {
+      setCourseActionMessage({ type: 'danger', text: 'Bạn không có quyền hủy ghi danh.' })
+      return
+    }
+
     const courseToCancel = profile.chiTietKhoaHocGhiDanh.find(
       (course) => course.maKhoaHoc === maKhoaHoc,
     )
@@ -225,6 +294,7 @@ const Profile = () => {
     maNhom,
     email,
   } = profile
+  const roleLabel = permissions.roleLabel
 
   return (
     <>
@@ -243,13 +313,13 @@ const Profile = () => {
                     <p className='text-secondary mb-3'>{taiKhoan}</p>
                     <div className='d-flex justify-content-center flex-wrap gap-2 mb-4'>
                       <span className='badge rounded-pill text-bg-primary'>
-                        Học viên ({maLoaiNguoiDung})
+                        {roleLabel} ({maLoaiNguoiDung})
                       </span>
                       <span className='badge rounded-pill text-bg-light border text-dark'>
                         Nhóm {maNhom}
                       </span>
                     </div>
-                    {maLoaiNguoiDung === 'GV' && (
+                    {permissions.canManageCourses && (
                       <button
                         type='button'
                         className='btn btn-dark w-100 mb-2'
@@ -258,17 +328,19 @@ const Profile = () => {
                         Quản lý
                       </button>
                     )}
-                    <button
-                      type='button'
-                      className='btn btn-outline-danger w-100'
-                      onClick={() => {
-                        clearAuthToken()
-                        navigate('/', { replace: true })
-                      }}
-                    >
-                      <i className='fa-solid fa-arrow-right-from-bracket me-2' aria-hidden='true'></i>
-                      Đăng xuất
-                    </button>
+                    {permissions.canLogout && (
+                      <button
+                        type='button'
+                        className='btn btn-outline-danger w-100'
+                        onClick={() => {
+                          clearAuthToken()
+                          navigate('/', { replace: true })
+                        }}
+                      >
+                        <i className='fa-solid fa-arrow-right-from-bracket me-2' aria-hidden='true'></i>
+                        Đăng xuất
+                      </button>
+                    )}
                   </div>
                 </section>
               </div>
@@ -296,23 +368,25 @@ const Profile = () => {
                         Thông tin cá nhân
                       </button>
                     </li>
-                    <li className='nav-item' role='presentation'>
-                      <button
-                        className='nav-link'
-                        id='courses-tab'
-                        data-bs-toggle='tab'
-                        data-bs-target='#courses-panel'
-                        type='button'
-                        role='tab'
-                        aria-controls='courses-panel'
-                        aria-selected='false'
-                      >
-                        Khóa học của tôi
-                        <span className='badge rounded-pill text-bg-light ms-2'>
-                          {chiTietKhoaHocGhiDanh.length}
-                        </span>
-                      </button>
-                    </li>
+                    {permissions.canViewCourses && (
+                      <li className='nav-item' role='presentation'>
+                        <button
+                          className='nav-link'
+                          id='courses-tab'
+                          data-bs-toggle='tab'
+                          data-bs-target='#courses-panel'
+                          type='button'
+                          role='tab'
+                          aria-controls='courses-panel'
+                          aria-selected='false'
+                        >
+                          Khóa học của tôi
+                          <span className='badge rounded-pill text-bg-light ms-2'>
+                            {chiTietKhoaHocGhiDanh.length}
+                          </span>
+                        </button>
+                      </li>
+                    )}
                   </ul>
 
                   <div className='tab-content pt-4'>
@@ -412,11 +486,13 @@ const Profile = () => {
                             />
                           </div>
                         </div>
-                        <div className='profile-form-actions d-flex justify-content-end mt-4'>
-                          <button className='btn btn-primary' type='submit' disabled={isUpdating}>
-                            {isUpdating ? 'Đang cập nhật...' : 'Cập nhật thông tin'}
-                          </button>
-                        </div>
+                        {permissions.canUpdateProfile && (
+                          <div className='profile-form-actions d-flex justify-content-end mt-4'>
+                            <button className='btn btn-primary' type='submit' disabled={isUpdating}>
+                              {isUpdating ? 'Đang cập nhật...' : 'Cập nhật thông tin'}
+                            </button>
+                          </div>
+                        )}
                         {updateMessage && (
                           <div className={`alert alert-${updateMessage.type} mt-3 mb-0`} role='status'>
                             {updateMessage.text}
@@ -425,27 +501,30 @@ const Profile = () => {
                       </form>
                     </div>
 
-                    <div
-                      className='tab-pane fade'
-                      id='courses-panel'
-                      role='tabpanel'
-                      aria-labelledby='courses-tab'
-                      tabIndex='0'
-                    >
-                      {courseActionMessage && (
-                        <div
-                          className={`alert alert-${courseActionMessage.type}`}
-                          role='status'
-                        >
-                          {courseActionMessage.text}
-                        </div>
-                      )}
-                      {renderCourses(
-                        chiTietKhoaHocGhiDanh,
-                        handleCancelEnrollment,
-                        cancelingCourseId,
-                      )}
-                    </div>
+                    {permissions.canViewCourses && (
+                      <div
+                        className='tab-pane fade'
+                        id='courses-panel'
+                        role='tabpanel'
+                        aria-labelledby='courses-tab'
+                        tabIndex='0'
+                      >
+                        {courseActionMessage && (
+                          <div
+                            className={`alert alert-${courseActionMessage.type}`}
+                            role='status'
+                          >
+                            {courseActionMessage.text}
+                          </div>
+                        )}
+                        {renderCourses(
+                          chiTietKhoaHocGhiDanh,
+                          handleCancelEnrollment,
+                          cancelingCourseId,
+                          permissions.canCancelEnrollment,
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
