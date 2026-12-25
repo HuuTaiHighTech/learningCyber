@@ -1,1 +1,24 @@
 
+name: Test server
+
+on: workflow_dispatch
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t web-test web
+
+      - name: Run container
+        run: docker run -d --name web -p 8080:3000 web-test
+
+      - name: Gọi thử
+        run: curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080
+
+      - name: Xem log
+        if: always()
+        run: docker logs web
