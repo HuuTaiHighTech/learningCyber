@@ -1,4 +1,3 @@
-
 name: Test server
 
 on: workflow_dispatch
@@ -10,11 +9,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Tạo file .env
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: printf '%s\n' "$ENV_FILE" > .env
+
       - name: Build image
         run: docker build -t web-test .
 
       - name: Run container
-        run: docker run -d --name web -p 8080:3000 web-test
+        run: docker run -d --name web --env-file .env -p 8080:80 web-test
 
       - name: Gọi thử
         run: curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080
