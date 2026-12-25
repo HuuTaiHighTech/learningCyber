@@ -18,7 +18,7 @@ jobs:
         run: docker build -t web-test .
 
       - name: Run container
-        run: docker run -d --name web --env-file .env -p 8080:80 web-test
+        run: docker run -d --name web --env-file .env -e API_URL=http://127.0.0.1:3000 -p 8080:80 web-test
 
       - name: Gọi thử
         run: curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080
